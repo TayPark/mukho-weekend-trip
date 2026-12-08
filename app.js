@@ -257,7 +257,6 @@
     const limitThemes = ["bookstore", "cafe", "seafood"];
     const overloaded = limitThemes.filter((t) => (counts[t] || 0) >= 3);
     const dupVenues = Object.keys(venueCounts).filter((v) => venueCounts[v] >= 2 && venueNames[v]);
-    const heavyDrinking = (counts.bar || 0) >= 2;
 
     const warnings = [];
     if (overloaded.length > 0) {
@@ -266,20 +265,17 @@
     if (dupVenues.length > 0) {
       warnings.push(`동일 장소 중복: ${dupVenues.map((v) => venueNames[v]).join(", ")}`);
     }
-    if (heavyDrinking) {
-      warnings.push("1일차 술 슬롯 2곳 이상 선택됨 — 다음 날 10:40 운전자는 주량 상한·22:30 금주 필수");
-    }
 
     bar.classList.toggle("warning", warnings.length > 0);
 
     const statusHtml = warnings.length > 0
       ? `⚠️ ${warnings.join(" / ")}`
-      : `✅ 테마 밸런스 & 안전 양호 — 책방·카페·횟집 중복 없고, 숙취운전 위험도 최소화되었습니다.`;
+      : `✅ 테마 밸런스 양호 — 책방·카페·횟집 및 동일 장소 중복 없이 균형 있게 배치되었습니다.`;
 
     const chipsHtml = Object.keys(DATA.themeLabels)
       .filter((t) => counts[t])
       .map((t) => {
-        const isOver = (limitThemes.includes(t) && counts[t] >= 3) || (t === "bar" && counts[t] >= 2);
+        const isOver = limitThemes.includes(t) && counts[t] >= 3;
         return `<span class="tag ${isOver ? "tag-red" : "tag-neutral"}">${DATA.themeLabels[t]} · ${counts[t]}</span>`;
       })
       .join("");
@@ -593,6 +589,15 @@
   renderRouteTable();
   renderChecklist();
   setupObserver();
+
+  window.addEventListener("popstate", () => {
+    loadStateFromUrl();
+    renderLodgings();
+    renderDays();
+    renderSummary();
+    renderThemeBalance();
+    renderBudget();
+  });
 
   document.getElementById("shareBtn").addEventListener("click", copyShareLink);
   document.getElementById("shareBtnInline").addEventListener("click", copyShareLink);
