@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>묵호·강릉 1박 2일 시간표</title>
+  <meta name="description" content="2026년 12월 12일(토) - 13일(일) 묵호·강릉 1박 2일 모바일 시간표. A/B/C 대안, 업장별 가격, 네이버·카카오맵 바로가기." />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+  <link rel="stylesheet" href="timetable.css" />
+</head>
+<body>
+  <!-- Compact Sticky Header -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="header-title-wrap">
+        <h1 class="header-title">🌊 묵호·강릉 1박 2일</h1>
+        <span class="header-date">12/12(토) - 12/13(일) · 일몰 17:06</span>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <a href="index.html" class="share-btn" style="background:var(--surface-sub); color:var(--ink); border:1px solid var(--border); text-decoration:none; display:inline-flex; align-items:center;">📋 상세</a>
+        <button type="button" class="share-btn" id="shareBtn">🔗 공유</button>
+      </div>
+    </div>
+
+    <!-- Live Budget + Theme Bar (1-line compact) -->
+    <div class="status-strip">
+      <div class="budget-pill" id="liveBudgetPill">💰 2인 예상 계산 중...</div>
+      <div class="balance-pill" id="liveBalancePill">✅ 밸런스 양호</div>
+    </div>
+
+    <!-- Day / Info Segmented Tabs -->
+    <nav class="seg-tabs" role="tablist" aria-label="일정 탭">
+      <button type="button" class="seg-tab active" data-tab="day1" role="tab" aria-selected="true">토요일 (12/12)</button>
+      <button type="button" class="seg-tab" data-tab="day2" role="tab" aria-selected="false">일요일 (12/13)</button>
+      <button type="button" class="seg-tab" data-tab="info" role="tab" aria-selected="false">숙소·예산·체크</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Day 1 Timetable Panel -->
+    <section class="tab-panel active" id="panel-day1" role="tabpanel">
+      <div class="day-banner">
+        <span>🚗 강릉역 렌터카 → 헌화로 → 묵호 (운전 약 80분 · 버퍼 20분+)</span>
+      </div>
+      <div class="timetable" id="timetable-day1"></div>
+    </section>
+
+    <!-- Day 2 Timetable Panel -->
+    <section class="tab-panel" id="panel-day2" role="tabpanel">
+      <div class="day-banner">
+        <span>🚗 어달 → 하평 → 강릉 → 강릉역 반납 (운전 약 70분 · 버퍼 20분+)</span>
+      </div>
+      <div class="timetable" id="timetable-day2"></div>
+    </section>
+
+    <!-- Lodging, Budget & Checklist Panel -->
+    <section class="tab-panel" id="panel-info" role="tabpanel">
+      <div class="info-block">
+        <h2 class="info-heading">🏨 오션뷰 숙소 선택 (어달해변 3선)</h2>
+        <div class="lodging-list" id="lodgingList"></div>
+      </div>
+
+      <div class="info-block">
+        <h2 class="info-heading">💰 2인 예상 예산 (선택 조합 실시간 합산)</h2>
+        <div class="budget-card" id="budgetCard"></div>
+      </div>
+
+      <div class="info-block">
+        <h2 class="info-heading">✅ 출발 전 체크리스트</h2>
+        <div class="checklist-card" id="checklistCard"></div>
+      </div>
+
+      <div class="info-block" style="text-align:center;">
+        <button type="button" class="reset-btn" id="resetBtn">기본 추천 조합으로 초기화</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="timetable.js"></script>
+</body>
+</html>
