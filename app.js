@@ -1,6 +1,6 @@
 (function () {
   const DATA = window.TRIP_DATA;
-  const CHECKLIST_KEY = "mukho_trip_checklist_v2";
+  const CHECKLIST_KEY = "mukho_trip_checklist_v3";
 
   const state = {
     lodging: "eodalDamda",
@@ -17,10 +17,16 @@
     return num.toLocaleString("ko-KR") + "원";
   }
 
-  function loadStateFromHash() {
-    const raw = window.location.hash.replace(/^#/, "");
-    if (!raw) return;
-    const params = new URLSearchParams(raw);
+  // Use query string (?lodging=...&s1_1=A...) so #section anchor clicks never wipe state
+  function loadStateFromUrl() {
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashParams = window.location.hash.includes("=")
+      ? new URLSearchParams(window.location.hash.replace(/^#/, ""))
+      : null;
+
+    const params = searchParams.toString() ? searchParams : hashParams;
+    if (!params) return;
+
     const lod = params.get("lodging");
     if (lod && DATA.lodgings[lod]) {
       state.lodging = lod;
@@ -35,16 +41,15 @@
     });
   }
 
-  function syncHash() {
+  function syncUrl() {
     const params = new URLSearchParams();
     params.set("lodging", state.lodging);
     Object.keys(state.selections).forEach((k) => {
       params.set(k, state.selections[k]);
     });
-    const newHash = "#" + params.toString();
-    if (window.location.hash !== newHash) {
-      history.replaceState(null, "", newHash);
-    }
+    const hash = window.location.hash.includes("=") ? "" : window.location.hash;
+    const newUrl = window.location.pathname + "?" + params.toString() + hash;
+    history.replaceState(null, "", newUrl);
   }
 
   function showToast(msg) {
@@ -56,8 +61,9 @@
   }
 
   function getStatusTagClass(status) {
+    const normalized = (status || "").replace(/\s+/g, "");
+    if (normalized.includes("확인필요")) return "tag-yellow";
     if (status === "확인") return "tag-green";
-    if (status.includes("확인 필요")) return "tag-yellow";
     return "tag-neutral";
   }
 
@@ -72,18 +78,26 @@
     grid.innerHTML = "";
 
     Object.values(DATA.lodgings).forEach((lod) => {
+      const isSelected = state.lodging === lod.id;
       const card = document.createElement("div");
-      card.className = "lodging-card" + (state.lodging === lod.id ? " active" : "");
+      card.className = "lodging-card" + (isSelected ? " active" : "");
       card.setAttribute("role", "button");
       card.setAttribute("tabindex", "0");
+      card.setAttribute("aria-pressed", String(isSelected));
 
-      const mapButtons = (lod.places || []).map((p) => {
+      const mapBlocks = (lod.places || []).map((p) => {
         const naverUrl = `https://map.naver.com/p/search/${encodeURIComponent(p.query)}`;
         const kakaoUrl = `https://map.kakao.com/?q=${encodeURIComponent(p.query)}`;
+        const labelHtml = lod.places.length > 1
+          ? `<div style="font-size:12.5px; font-weight:700; color:var(--ink); margin-bottom:4px;">📍 ${p.label}</div>`
+          : "";
         return `
-          <div style="display:flex; gap:6px; flex-wrap:wrap;" onclick="event.stopPropagation()">
-            <a class="map-btn map-btn-naver map-btn-compact" href="${naverUrl}" target="_blank" rel="noopener noreferrer">N 네이버 지도</a>
-            <a class="map-btn map-btn-kakao map-btn-compact" href="${kakaoUrl}" target="_blank" rel="noopener noreferrer">K 카카오맵</a>
+          <div onclick="event.stopPropagation()">
+            ${labelHtml}
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <a class="map-btn map-btn-naver map-btn-compact" href="${naverUrl}" target="_blank" rel="noopener noreferrer">N 네이버 지도</a>
+              <a class="map-btn map-btn-kakao map-btn-compact" href="${kakaoUrl}" target="_blank" rel="noopener noreferrer">K 카카오맵</a>
+            </div>
           </div>
         `;
       }).join("");
@@ -99,14 +113,14 @@
           <div class="lodging-price">💰 ${lod.priceText}</div>
           <p class="lodging-desc">${lod.summary}</p>
         </div>
-        <div style="padding-top:10px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px;">
-          ${mapButtons}
+        <div style="padding-top:10px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:10px;">
+          ${mapBlocks}
         </div>
       `;
 
       const selectLodging = () => {
         state.lodging = lod.id;
-        syncHash();
+        syncUrl();
         renderLodgings();
         renderBudget();
         showToast(`${lod.name} 선택 — 예산에 반영되었습니다.`);
@@ -114,6 +128,7 @@
 
       card.addEventListener("click", selectLodging);
       card.addEventListener("keydown", (e) => {
+        if (e.target.closest("a")) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           selectLodging();
@@ -124,7 +139,7 @@
 
     const current = DATA.lodgings[state.lodging];
     banner.innerHTML = `
-      <span class="tag tag-${current.tagStyle}">이동 규칙</span>
+      <span class="tag tag-${current.tagStyle}">안전·이동 규칙</span>
       <span>${current.eveningRule}</span>
     `;
   }
@@ -156,12 +171,25 @@
 
     let actMin = 0;
     let actMax = 0;
+    let taxiMin = 0;
+    let taxiMax = 0;
+
     DATA.days.forEach((day) => {
       day.slots.forEach((slot) => {
         const opt = getSelectedOption(slot);
         actMin += opt.priceMin || 0;
         actMax += opt.priceMax || 0;
+        taxiMin += opt.taxiMin || 0;
+        taxiMax += opt.taxiMax || 0;
       });
+    });
+
+    totalMin += taxiMin;
+    totalMax += taxiMax;
+    rows.push({
+      category: "🚕 저녁·밤 택시비 (선택 동선 자동 합산)",
+      detail: taxiMax === 0 ? "택시 이동 없음" : "어달↔묵호·천곡동 음주 이동 택시비",
+      price: taxiMax === 0 ? "0원" : `${formatKRW(taxiMin)} - ${formatKRW(taxiMax)}`
     });
 
     totalMin += actMin;
@@ -174,8 +202,13 @@
 
     const heroTotalEl = document.getElementById("heroBudgetTotal");
     const heroPerEl = document.getElementById("heroBudgetPerPerson");
-    heroTotalEl.textContent = `${Math.round(totalMin / 10000)}만 - ${Math.round(totalMax / 10000)}만 원`;
-    heroPerEl.textContent = `1인당 약 ${Math.round(totalMin / 20000)}만 - ${Math.round(totalMax / 20000)}만 원 (교통·숙소·식비 모두 포함)`;
+    const minMan = Math.round(totalMin / 10000);
+    const maxMan = Math.round(totalMax / 10000);
+    const perMin = (totalMin / 20000).toFixed(1).replace(/\.0$/, "");
+    const perMax = (totalMax / 20000).toFixed(1).replace(/\.0$/, "");
+
+    heroTotalEl.textContent = `${minMan}만 - ${maxMan}만 원`;
+    heroPerEl.textContent = `1인당 약 ${perMin}만 - ${perMax}만 원 (교통·택시·숙소·식비 모두 포함)`;
 
     const tbody = document.getElementById("budgetTableBody");
     tbody.innerHTML = "";
@@ -202,6 +235,12 @@
   function renderThemeBalance() {
     const bar = document.getElementById("themeBalanceBar");
     const counts = {};
+    const venueCounts = {};
+    const venueNames = {
+      dongbuk: "동북횟집",
+      karamel: "카라멜스테이션",
+      lighthouse: "묵호등대"
+    };
 
     DATA.days.forEach((day) => {
       day.slots.forEach((slot) => {
@@ -209,23 +248,38 @@
         (opt.themes || []).forEach((t) => {
           counts[t] = (counts[t] || 0) + 1;
         });
+        (opt.venueIds || []).forEach((v) => {
+          venueCounts[v] = (venueCounts[v] || 0) + 1;
+        });
       });
     });
 
-    // Check overlap: specifically flag if bookstore/shop/bar/seafood/cafe >= 3
-    const limitThemes = ["bookstore", "shop", "bar", "seafood", "cafe"];
+    const limitThemes = ["bookstore", "cafe", "seafood"];
     const overloaded = limitThemes.filter((t) => (counts[t] || 0) >= 3);
+    const dupVenues = Object.keys(venueCounts).filter((v) => venueCounts[v] >= 2 && venueNames[v]);
+    const heavyDrinking = (counts.bar || 0) >= 2;
 
-    bar.classList.toggle("warning", overloaded.length > 0);
+    const warnings = [];
+    if (overloaded.length > 0) {
+      warnings.push(`테마 3곳 이상 중복: ${overloaded.map((t) => `${DATA.themeLabels[t]} (${counts[t]}곳)`).join(", ")}`);
+    }
+    if (dupVenues.length > 0) {
+      warnings.push(`동일 장소 중복: ${dupVenues.map((v) => venueNames[v]).join(", ")}`);
+    }
+    if (heavyDrinking) {
+      warnings.push("1일차 술 슬롯 2곳 이상 선택됨 — 다음 날 10:40 운전자는 주량 상한·22:30 금주 필수");
+    }
 
-    const statusHtml = overloaded.length > 0
-      ? `⚠️ 테마 중복 알림: ${overloaded.map((t) => `${DATA.themeLabels[t]} (${counts[t]}곳)`).join(", ")} — 같은 테마가 3곳 이상 겹칩니다. 다른 슬롯의 옵션을 교체해 보세요.`
-      : `✅ 테마 밸런스 양호 — 책방·소품샵·카페·횟집·바 모두 2곳 이하로 균형 있게 배치되었습니다.`;
+    bar.classList.toggle("warning", warnings.length > 0);
+
+    const statusHtml = warnings.length > 0
+      ? `⚠️ ${warnings.join(" / ")}`
+      : `✅ 테마 밸런스 & 안전 양호 — 책방·카페·횟집 중복 없고, 숙취운전 위험도 최소화되었습니다.`;
 
     const chipsHtml = Object.keys(DATA.themeLabels)
       .filter((t) => counts[t])
       .map((t) => {
-        const isOver = limitThemes.includes(t) && counts[t] >= 3;
+        const isOver = (limitThemes.includes(t) && counts[t] >= 3) || (t === "bar" && counts[t] >= 2);
         return `<span class="tag ${isOver ? "tag-red" : "tag-neutral"}">${DATA.themeLabels[t]} · ${counts[t]}</span>`;
       })
       .join("");
@@ -352,15 +406,22 @@
           tabs.setAttribute("role", "tablist");
 
           slot.options.forEach((opt) => {
+            const isSelected = state.selections[slot.id] === opt.key;
             const tab = document.createElement("button");
             tab.type = "button";
-            tab.className = "option-tab" + (state.selections[slot.id] === opt.key ? " active" : "");
+            tab.setAttribute("role", "tab");
+            tab.setAttribute("aria-selected", String(isSelected));
+            tab.className = "option-tab" + (isSelected ? " active" : "");
             tab.textContent = `Option ${opt.key}`;
             tab.addEventListener("click", () => {
               state.selections[slot.id] = opt.key;
-              syncHash();
-              tabs.querySelectorAll(".option-tab").forEach((t) => t.classList.remove("active"));
+              syncUrl();
+              tabs.querySelectorAll(".option-tab").forEach((t) => {
+                t.classList.remove("active");
+                t.setAttribute("aria-selected", "false");
+              });
               tab.classList.add("active");
+              tab.setAttribute("aria-selected", "true");
               body.innerHTML = renderSlotBody(slot);
               renderSummary();
               renderThemeBalance();
@@ -402,7 +463,7 @@
         const row = document.createElement("div");
         row.className = "summary-row";
         row.innerHTML = `
-          <span class="summary-time">${day.label === "DAY 01" ? "토" : "일"} ${slot.time.split(" ")[0]}</span>
+          <span class="summary-time">${day.weekday} ${slot.time.split(" ")[0]}</span>
           <span class="tag tag-neutral" style="padding:1px 6px; font-size:10.5px;">${opt.key}</span>
           <a href="#${slot.id}" class="summary-name">${opt.emoji} ${opt.name}</a>
         `;
@@ -473,8 +534,8 @@
   }
 
   function copyShareLink() {
-    syncHash();
-    const url = window.location.href;
+    syncUrl();
+    const url = window.location.origin + window.location.pathname + window.location.search;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(() => {
         showToast("현재 선택한 일정·숙소 조합 링크가 복사되었습니다.");
@@ -493,7 +554,7 @@
         state.selections[slot.id] = slot.defaultOption;
       });
     });
-    syncHash();
+    syncUrl();
     renderLodgings();
     renderDays();
     renderSummary();
@@ -503,6 +564,10 @@
   }
 
   function setupObserver() {
+    if (!("IntersectionObserver" in window)) {
+      document.querySelectorAll(".reveal").forEach((el) => el.classList.add("visible"));
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -518,8 +583,7 @@
   }
 
   // Boot
-  loadStateFromHash();
-  syncHash();
+  loadStateFromUrl();
   renderLodgings();
   renderDays();
   renderSummary();
