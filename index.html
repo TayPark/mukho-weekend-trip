@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>묵호 · 강릉 1박 2일 Replaceable 여행 가이드</title>
-  <meta name="description" content="2026년 12월 12일 - 13일 강원도 묵호와 강릉 1박 2일 유동적 여행 일정. 카페, 소품샵, 독립서점, 밤 칵테일·와인바, 실측 동선 가이드." />
+  <meta name="description" content="2026년 12월 12일 - 13일 강원도 묵호와 강릉 1박 2일 유동적 여행 일정. 오션뷰 숙소, 20분 버퍼 동선, 업장별 가격 및 2인 예산, 네이버·카카오맵 링크." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -21,18 +21,15 @@
         <span>MUKHO — GANGNEUNG · DEC 2026</span>
       </a>
       <nav class="nav-links" aria-label="일정 섹션 이동">
-        <a href="#lodging">숙소 거점</a>
+        <a href="#lodging">오션뷰 숙소</a>
+        <a href="#budget">예산</a>
         <a href="#day1">1일차</a>
         <a href="#day2">2일차</a>
-        <a href="#crosscheck">교차검증</a>
         <a href="#routes">실측 동선</a>
         <a href="#checklist">체크리스트</a>
       </nav>
       <button type="button" class="btn-primary" id="shareBtn">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M6.5 9.5L9.5 6.5M7 4.5L8.2 3.3C9.3 2.2 11.1 2.2 12.2 3.3C13.3 4.4 13.3 6.2 12.2 7.3L11 8.5M9 11.5L7.8 12.7C6.7 13.8 4.9 13.8 3.8 12.7C2.7 11.6 2.7 9.8 3.8 8.7L5 7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
-        <span>현재 조합 공유</span>
+        <span>🔗 현재 조합 공유</span>
       </button>
     </div>
   </header>
@@ -43,19 +40,24 @@
       <div class="hero-eyebrow">
         <span>2026. 12. 12 SAT — 12. 13 SUN</span>
         <span>/</span>
-        <span>REPLACEABLE ITINERARY</span>
+        <span>BUFFER 20M+ · REPLACEABLE PLAN</span>
       </div>
       <h1 id="heroTitle">묵호와 강릉, 겨울 바다와 책의 주말</h1>
-      <p class="hero-lead" id="heroLead">
-        강릉역 KTX와 렌터카로 떠나는 1박 2일 힐링 여행. 각 시간대의 Option A, B, C를 눌러 취향에 맞게 자유롭게 교체해 보세요. 고른 조합은 주소창에 자동 저장되어 링크 하나로 함께 확인할 수 있습니다.
+      <p class="hero-lead">
+        강릉역 KTX와 렌터카로 떠나는 1박 2일 힐링 여행. 모든 일정 사이에 <strong>20분 이상 여유 버퍼</strong>를 두고, 테마가 겹치지 않게 설계했습니다. 옵션을 클릭하면 <strong>2인 총 예상 예산</strong>과 <strong>공유 링크</strong>가 실시간으로 업데이트됩니다.
       </p>
 
       <div class="hero-grid">
-        <figure class="hero-photo-card">
-          <img src="assets/mukho-port.jpg" alt="겨울 동해 묵호항 풍경" />
-          <div class="photo-grain" aria-hidden="true"></div>
-          <figcaption class="photo-caption">MUKHO PORT · DONGHAE</figcaption>
-        </figure>
+        <div class="hero-emoji-card">
+          <div class="hero-emoji-cluster" aria-hidden="true">🌊 🗼 📚 🍷</div>
+          <div class="hero-emoji-title">겨울 동해 · 묵호 &amp; 강릉</div>
+          <div class="hero-emoji-sub">바다 드라이브 · 독립서점 · 소품샵 · 등대 노을 · 심야 칵테일</div>
+          <div class="hero-chips">
+            <span class="tag tag-blue">전 구간 버퍼 20분+</span>
+            <span class="tag tag-green">테마 중복 방지</span>
+            <span class="tag tag-yellow">전 숙소 오션뷰</span>
+          </div>
+        </div>
 
         <div class="meta-bento">
           <div class="meta-card">
@@ -68,43 +70,68 @@
             <div class="meta-value">2h 20m</div>
             <div class="meta-sub">1일차 80분 · 2일차 60분</div>
           </div>
-          <div class="meta-card wide">
-            <div class="meta-label">TRANSPORT & CROSS-CHECK</div>
-            <div class="meta-value" style="font-size: 18px;">강릉역 KTX-이음 + 렌터카 순환</div>
-            <div class="meta-sub">Gemini 초안 설계 · Claude 영업시간 및 동선 교차검증 반영 완료</div>
+          <div class="meta-card wide budget-highlight">
+            <div class="meta-label">LIVE ESTIMATE (2인 총 예상 예산)</div>
+            <div class="meta-value" id="heroBudgetTotal">계산 중...</div>
+            <div class="meta-sub" id="heroBudgetPerPerson">KTX + 렌터카 + 오션뷰 숙박 + 식비·카페·술 포함</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Fixed Base: Lodging Selection -->
+    <!-- Fixed Base: Oceanview Lodging Selection -->
     <section class="section reveal" id="lodging">
       <div class="section-header">
         <div>
-          <div class="section-eyebrow">STEP 01 · FIXED DECISION</div>
-          <h2 class="section-title">숙소 거점 선택 (저녁·밤 이동 자동 연동)</h2>
+          <div class="section-eyebrow">STEP 01 · OCEANVIEW STAY</div>
+          <h2 class="section-title">🌊 바다가 보이는 숙소 선택 (어달해변 오션뷰 3선)</h2>
         </div>
-        <div class="section-meta">음주운전 방지 · 17시 이후 운전 없음</div>
+        <div class="section-meta">숙소 선택 시 예산 자동 반영 · 16:50 주차 후 운전 종료</div>
       </div>
 
-      <div class="lodging-grid" id="lodgingGrid"></div>
+      <div class="lodging-grid three-col" id="lodgingGrid"></div>
       <div class="lodging-banner" id="lodgingBanner"></div>
     </section>
 
-    <!-- Live Selected Course Summary -->
+    <!-- Live Selected Course Summary + Theme Balance Check -->
     <section class="section reveal" id="summary">
       <div class="selected-summary">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div class="summary-top">
           <div>
-            <div class="section-eyebrow" style="margin-bottom:2px;">MY CUSTOM ROUTE</div>
-            <h3 style="font-size:17px; font-weight:600; color:var(--ink);">현재 선택된 우리만의 1박 2일 조합</h3>
+            <div class="section-eyebrow" style="margin-bottom:2px;">MY CUSTOM ROUTE &amp; THEME CHECK</div>
+            <h3 style="font-size:18px; font-weight:600; color:var(--ink);">현재 선택된 우리만의 1박 2일 조합</h3>
           </div>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn-ghost" id="resetBtn">기본 추천안으로 초기화</button>
-            <button type="button" class="btn-primary" id="shareBtnInline">링크 복사</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-ghost" id="resetBtn">기본 추천안 초기화</button>
+            <button type="button" class="btn-primary" id="shareBtnInline">🔗 링크 복사</button>
           </div>
         </div>
+
+        <div class="theme-balance-bar" id="themeBalanceBar"></div>
         <div class="summary-list" id="summaryList"></div>
+      </div>
+    </section>
+
+    <!-- Live 2-Person Budget Breakdown -->
+    <section class="section reveal" id="budget">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">BUDGET BREAKDOWN</div>
+          <h2 class="section-title">💰 전체 예상 가격대 (2인 커플 기준 실시간 합산)</h2>
+        </div>
+        <div class="section-meta" id="budgetHeaderBadge">옵션 변경 시 자동 계산</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>항목</th>
+              <th>선택 내역 / 기준</th>
+              <th>2인 예상 금액</th>
+            </tr>
+          </thead>
+          <tbody id="budgetTableBody"></tbody>
+        </table>
       </div>
     </section>
 
@@ -116,9 +143,9 @@
       <div class="section-header">
         <div>
           <div class="section-eyebrow">CROSS-VERIFICATION</div>
-          <h2 class="section-title">Claude 교차검증 반영 핵심 포인트</h2>
+          <h2 class="section-title">🔍 Claude 교차검증 &amp; 동선 설계 포인트</h2>
         </div>
-        <div class="section-meta">2026-12-08 웹 교차검증 기준</div>
+        <div class="section-meta">영업시간 · 20분 버퍼 · 테마 밸런스 검증</div>
       </div>
       <div class="insights-grid" id="insightsGrid"></div>
     </section>
@@ -128,7 +155,7 @@
       <div class="section-header">
         <div>
           <div class="section-eyebrow">DRIVING LOGISTICS</div>
-          <h2 class="section-title">구간별 실측 거리 및 소요 시간</h2>
+          <h2 class="section-title">🚗 구간별 실측 거리 및 소요 시간 (버퍼 포함)</h2>
         </div>
         <div class="section-meta">승용차 일반 도로 기준 · 속초 제외</div>
       </div>
@@ -152,7 +179,7 @@
       <div class="section-header">
         <div>
           <div class="section-eyebrow">BEFORE DEPARTURE</div>
-          <h2 class="section-title">출발 전 체크리스트</h2>
+          <h2 class="section-title">✅ 출발 전 체크리스트</h2>
         </div>
         <div class="section-meta">체크 상태는 브라우저에 자동 저장됨</div>
       </div>
@@ -160,8 +187,8 @@
     </section>
 
     <footer>
-      <span>Mukho & Gangneung 1N2D Replaceable Travel Guide · Dec 2026</span>
-      <span>사진 출처: Wikimedia Commons (CC) · 소규모 상점 영업시간은 방문 전 인스타그램 재확인 권장</span>
+      <span>Mukho &amp; Gangneung 1N2D Replaceable Travel Guide · Dec 2026</span>
+      <span>업장별 가격은 2026년 조사 기준 추정치이며 현장 시세·메뉴에 따라 변동될 수 있음</span>
     </footer>
   </main>
 

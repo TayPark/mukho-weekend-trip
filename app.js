@@ -1,20 +1,22 @@
 (function () {
   const DATA = window.TRIP_DATA;
-  const CHECKLIST_KEY = "mukho_trip_checklist_v1";
+  const CHECKLIST_KEY = "mukho_trip_checklist_v2";
 
   const state = {
-    lodging: "balhan",
+    lodging: "eodalDamda",
     selections: {}
   };
 
-  // Initialize defaults
   DATA.days.forEach((day) => {
     day.slots.forEach((slot) => {
       state.selections[slot.id] = slot.defaultOption;
     });
   });
 
-  // Parse URL hash (#lodging=balhan&s1_1=A...)
+  function formatKRW(num) {
+    return num.toLocaleString("ko-KR") + "원";
+  }
+
   function loadStateFromHash() {
     const raw = window.location.hash.replace(/^#/, "");
     if (!raw) return;
@@ -50,7 +52,7 @@
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(() => el.classList.remove("show"), 2200);
+    showToast._timer = setTimeout(() => el.classList.remove("show"), 2300);
   }
 
   function getStatusTagClass(status) {
@@ -59,64 +61,203 @@
     return "tag-neutral";
   }
 
+  function getSelectedOption(slot) {
+    const key = state.selections[slot.id] || slot.defaultOption;
+    return slot.options.find((o) => o.key === key) || slot.options[0];
+  }
+
   function renderLodgings() {
     const grid = document.getElementById("lodgingGrid");
     const banner = document.getElementById("lodgingBanner");
     grid.innerHTML = "";
 
     Object.values(DATA.lodgings).forEach((lod) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "lodging-card" + (state.lodging === lod.id ? " active" : "");
-      btn.innerHTML = `
-        <div class="lodging-top">
-          <span class="lodging-name">${lod.name}</span>
-          <span class="tag tag-${lod.tagStyle}">${lod.badge}</span>
+      const card = document.createElement("div");
+      card.className = "lodging-card" + (state.lodging === lod.id ? " active" : "");
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
+
+      const mapButtons = (lod.places || []).map((p) => {
+        const naverUrl = `https://map.naver.com/p/search/${encodeURIComponent(p.query)}`;
+        const kakaoUrl = `https://map.kakao.com/?q=${encodeURIComponent(p.query)}`;
+        return `
+          <div style="display:flex; gap:6px; flex-wrap:wrap;" onclick="event.stopPropagation()">
+            <a class="map-btn map-btn-naver map-btn-compact" href="${naverUrl}" target="_blank" rel="noopener noreferrer">N 네이버 지도</a>
+            <a class="map-btn map-btn-kakao map-btn-compact" href="${kakaoUrl}" target="_blank" rel="noopener noreferrer">K 카카오맵</a>
+          </div>
+        `;
+      }).join("");
+
+      card.innerHTML = `
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div class="lodging-top">
+            <span class="lodging-emoji" aria-hidden="true">${lod.emoji}</span>
+            <span class="tag tag-${lod.tagStyle}">${lod.badge}</span>
+          </div>
+          <div class="lodging-name">${lod.name}</div>
+          <div class="lodging-area">📍 ${lod.area}</div>
+          <div class="lodging-price">💰 ${lod.priceText}</div>
+          <p class="lodging-desc">${lod.summary}</p>
         </div>
-        <div class="lodging-example">${lod.example}</div>
-        <p class="lodging-desc">${lod.summary}</p>
+        <div style="padding-top:10px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px;">
+          ${mapButtons}
+        </div>
       `;
-      btn.addEventListener("click", () => {
+
+      const selectLodging = () => {
         state.lodging = lod.id;
         syncHash();
         renderLodgings();
-        renderDays();
-        renderSummary();
-        showToast(`${lod.name} 기준으로 저녁 동선이 업데이트되었습니다.`);
+        renderBudget();
+        showToast(`${lod.name} 선택 — 예산에 반영되었습니다.`);
+      };
+
+      card.addEventListener("click", selectLodging);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectLodging();
+        }
       });
-      grid.appendChild(btn);
+      grid.appendChild(card);
     });
 
     const current = DATA.lodgings[state.lodging];
     banner.innerHTML = `
-      <span class="tag tag-${current.tagStyle}">RULE</span>
+      <span class="tag tag-${current.tagStyle}">이동 규칙</span>
       <span>${current.eveningRule}</span>
     `;
   }
 
-  function renderSlotBody(slot) {
-    const selectedKey = state.selections[slot.id] || slot.defaultOption;
-    const opt = slot.options.find((o) => o.key === selectedKey) || slot.options[0];
-    const driveDisplay = opt.driveTimeByLodging
-      ? opt.driveTimeByLodging[state.lodging]
-      : opt.driveTime;
+  function renderBudget() {
+    const lod = DATA.lodgings[state.lodging];
+    let totalMin = 0;
+    let totalMax = 0;
 
-    const mapChipsHtml = (opt.places || []).map((p) => {
+    const rows = [];
+
+    DATA.fixedCosts.forEach((c) => {
+      totalMin += c.min;
+      totalMax += c.max;
+      rows.push({
+        category: c.label,
+        detail: c.note,
+        price: c.rangeText
+      });
+    });
+
+    totalMin += lod.priceMin;
+    totalMax += lod.priceMax;
+    rows.push({
+      category: "🏨 오션뷰 숙박 (1박)",
+      detail: lod.name,
+      price: lod.priceText
+    });
+
+    let actMin = 0;
+    let actMax = 0;
+    DATA.days.forEach((day) => {
+      day.slots.forEach((slot) => {
+        const opt = getSelectedOption(slot);
+        actMin += opt.priceMin || 0;
+        actMax += opt.priceMax || 0;
+      });
+    });
+
+    totalMin += actMin;
+    totalMax += actMax;
+    rows.push({
+      category: "🍽️ 식사 · 카페 · 술 · 입장료 · 쇼핑 (선택 일정 합계)",
+      detail: "현재 고른 Option A/B/C 기준 2인 합산",
+      price: `${formatKRW(actMin)} - ${formatKRW(actMax)}`
+    });
+
+    const heroTotalEl = document.getElementById("heroBudgetTotal");
+    const heroPerEl = document.getElementById("heroBudgetPerPerson");
+    heroTotalEl.textContent = `${Math.round(totalMin / 10000)}만 - ${Math.round(totalMax / 10000)}만 원`;
+    heroPerEl.textContent = `1인당 약 ${Math.round(totalMin / 20000)}만 - ${Math.round(totalMax / 20000)}만 원 (교통·숙소·식비 모두 포함)`;
+
+    const tbody = document.getElementById("budgetTableBody");
+    tbody.innerHTML = "";
+    rows.forEach((r) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td style="font-weight:600; color:var(--ink);">${r.category}</td>
+        <td style="color:var(--ink-muted);">${r.detail}</td>
+        <td class="mono" style="font-weight:600; color:var(--ink);">${r.price}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const totalTr = document.createElement("tr");
+    totalTr.className = "budget-total-row";
+    totalTr.innerHTML = `
+      <td>총 예상 예산 (2인 합계)</td>
+      <td>1인당 약 ${formatKRW(Math.round(totalMin / 2))} - ${formatKRW(Math.round(totalMax / 2))}</td>
+      <td class="mono">${formatKRW(totalMin)} - ${formatKRW(totalMax)}</td>
+    `;
+    tbody.appendChild(totalTr);
+  }
+
+  function renderThemeBalance() {
+    const bar = document.getElementById("themeBalanceBar");
+    const counts = {};
+
+    DATA.days.forEach((day) => {
+      day.slots.forEach((slot) => {
+        const opt = getSelectedOption(slot);
+        (opt.themes || []).forEach((t) => {
+          counts[t] = (counts[t] || 0) + 1;
+        });
+      });
+    });
+
+    // Check overlap: specifically flag if bookstore/shop/bar/seafood/cafe >= 3
+    const limitThemes = ["bookstore", "shop", "bar", "seafood", "cafe"];
+    const overloaded = limitThemes.filter((t) => (counts[t] || 0) >= 3);
+
+    bar.classList.toggle("warning", overloaded.length > 0);
+
+    const statusHtml = overloaded.length > 0
+      ? `⚠️ 테마 중복 알림: ${overloaded.map((t) => `${DATA.themeLabels[t]} (${counts[t]}곳)`).join(", ")} — 같은 테마가 3곳 이상 겹칩니다. 다른 슬롯의 옵션을 교체해 보세요.`
+      : `✅ 테마 밸런스 양호 — 책방·소품샵·카페·횟집·바 모두 2곳 이하로 균형 있게 배치되었습니다.`;
+
+    const chipsHtml = Object.keys(DATA.themeLabels)
+      .filter((t) => counts[t])
+      .map((t) => {
+        const isOver = limitThemes.includes(t) && counts[t] >= 3;
+        return `<span class="tag ${isOver ? "tag-red" : "tag-neutral"}">${DATA.themeLabels[t]} · ${counts[t]}</span>`;
+      })
+      .join("");
+
+    bar.innerHTML = `
+      <div class="theme-balance-status">${statusHtml}</div>
+      <div class="theme-counts">${chipsHtml}</div>
+    `;
+  }
+
+  function renderSlotBody(slot) {
+    const opt = getSelectedOption(slot);
+
+    const mapRowsHtml = (opt.places || []).map((p) => {
       const naverUrl = `https://map.naver.com/p/search/${encodeURIComponent(p.query)}`;
       const kakaoUrl = `https://map.kakao.com/?q=${encodeURIComponent(p.query)}`;
       return `
-        <div class="place-map-chip">
-          <span class="place-map-chip-name">${p.label}</span>
-          <a class="map-btn map-btn-naver" href="${naverUrl}" target="_blank" rel="noopener noreferrer">네이버맵</a>
-          <a class="map-btn map-btn-kakao" href="${kakaoUrl}" target="_blank" rel="noopener noreferrer">카카오맵</a>
+        <div class="map-row">
+          <span class="map-row-name">📍 ${p.label}</span>
+          <div class="map-row-actions">
+            <a class="map-btn map-btn-naver" href="${naverUrl}" target="_blank" rel="noopener noreferrer">N 네이버 지도</a>
+            <a class="map-btn map-btn-kakao" href="${kakaoUrl}" target="_blank" rel="noopener noreferrer">K 카카오맵</a>
+          </div>
         </div>
       `;
     }).join("");
 
     return `
-      <div class="slot-media">
-        <img src="${opt.image}" alt="${opt.imageCaption}" loading="lazy" />
-        <div class="photo-grain" aria-hidden="true"></div>
+      <div class="slot-emoji-panel bg-${opt.emojiBg || "blue"}">
+        <div class="slot-emoji-big" aria-hidden="true">${opt.emoji}</div>
+        <div class="slot-emoji-sub">${opt.emojiSub || ""}</div>
+        <div class="slot-price-pill">💰 ${opt.priceText}</div>
       </div>
       <div class="slot-content">
         <div>
@@ -133,12 +274,7 @@
         <div class="review-box">
           <div class="review-head">
             <span class="pm-item-label" style="margin-bottom:0;">RATING &amp; KEY REVIEWS</span>
-            <span class="review-rating">
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                <path d="M8 1.3l2.06 4.18 4.61.67-3.34 3.25.79 4.6L8 11.83 3.88 14l.79-4.6L1.33 6.15l4.61-.67L8 1.3z"/>
-              </svg>
-              <span>${opt.rating || "지도에서 확인"}</span>
-            </span>
+            <span class="review-rating">⭐ ${opt.rating || "지도에서 확인"}</span>
           </div>
           <p class="review-text">${opt.reviewSummary || ""}</p>
         </div>
@@ -149,21 +285,23 @@
             <div class="pm-item-val">${opt.location}</div>
           </div>
           <div>
-            <div class="pm-item-label">MOVE / ACCESS</div>
-            <div class="pm-item-val">${driveDisplay}</div>
+            <div class="pm-item-label">MOVE / BUFFER</div>
+            <div class="pm-item-val">${opt.driveTime}</div>
           </div>
           <div>
             <div class="pm-item-label">HOURS</div>
             <div class="pm-item-val">${opt.hours}</div>
           </div>
+          <div>
+            <div class="pm-item-label">ESTIMATED PRICE (2인)</div>
+            <div class="pm-item-val">${opt.priceText}</div>
+          </div>
         </div>
 
-        <div class="place-footer">
-          <div class="place-tip"><strong>TIP</strong> ${opt.tip}</div>
-        </div>
+        <div class="place-tip"><strong>💡 TIP</strong> ${opt.tip}</div>
 
-        <div class="map-links-group">
-          ${mapChipsHtml}
+        <div class="map-links-section">
+          ${mapRowsHtml}
         </div>
       </div>
     `;
@@ -225,6 +363,8 @@
               tab.classList.add("active");
               body.innerHTML = renderSlotBody(slot);
               renderSummary();
+              renderThemeBalance();
+              renderBudget();
             });
             tabs.appendChild(tab);
           });
@@ -238,6 +378,13 @@
         card.appendChild(slotHeader);
         card.appendChild(body);
         stack.appendChild(card);
+
+        if (slot.bufferAfter) {
+          const conn = document.createElement("div");
+          conn.className = "buffer-connector";
+          conn.innerHTML = `<span class="buffer-pill">${slot.bufferAfter}</span>`;
+          stack.appendChild(conn);
+        }
       });
 
       section.appendChild(stack);
@@ -251,14 +398,13 @@
 
     DATA.days.forEach((day) => {
       day.slots.forEach((slot) => {
-        const key = state.selections[slot.id] || slot.defaultOption;
-        const opt = slot.options.find((o) => o.key === key) || slot.options[0];
+        const opt = getSelectedOption(slot);
         const row = document.createElement("div");
         row.className = "summary-row";
         row.innerHTML = `
           <span class="summary-time">${day.label === "DAY 01" ? "토" : "일"} ${slot.time.split(" ")[0]}</span>
-          <span class="tag tag-neutral" style="padding:1px 6px; font-size:10px;">${key}</span>
-          <a href="#${slot.id}" class="summary-name" style="text-decoration:none; color:var(--ink);">${opt.name}</a>
+          <span class="tag tag-neutral" style="padding:1px 6px; font-size:10.5px;">${opt.key}</span>
+          <a href="#${slot.id}" class="summary-name">${opt.emoji} ${opt.name}</a>
         `;
         list.appendChild(row);
       });
@@ -289,7 +435,7 @@
     DATA.routeTable.forEach((row) => {
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td style="font-weight:500; color:var(--ink);">${row.leg}</td>
+        <td style="font-weight:600; color:var(--ink);">${row.leg}</td>
         <td class="mono">${row.distance}</td>
         <td class="mono">${row.duration}</td>
         <td style="color:var(--ink-muted);">${row.note}</td>
@@ -331,7 +477,7 @@
     const url = window.location.href;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(() => {
-        showToast("현재 선택한 일정 조합 링크가 복사되었습니다.");
+        showToast("현재 선택한 일정·숙소 조합 링크가 복사되었습니다.");
       }).catch(() => {
         showToast("주소창의 URL을 복사해 공유해 주세요.");
       });
@@ -341,7 +487,7 @@
   }
 
   function resetToDefaults() {
-    state.lodging = "balhan";
+    state.lodging = "eodalDamda";
     DATA.days.forEach((day) => {
       day.slots.forEach((slot) => {
         state.selections[slot.id] = slot.defaultOption;
@@ -351,6 +497,8 @@
     renderLodgings();
     renderDays();
     renderSummary();
+    renderThemeBalance();
+    renderBudget();
     showToast("기본 추천 조합으로 초기화되었습니다.");
   }
 
@@ -364,7 +512,7 @@
           }
         });
       },
-      { threshold: 0.08 }
+      { threshold: 0.06 }
     );
     document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
   }
@@ -375,6 +523,8 @@
   renderLodgings();
   renderDays();
   renderSummary();
+  renderThemeBalance();
+  renderBudget();
   renderInsights();
   renderRouteTable();
   renderChecklist();
