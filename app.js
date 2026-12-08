@@ -100,7 +100,18 @@
     const driveDisplay = opt.driveTimeByLodging
       ? opt.driveTimeByLodging[state.lodging]
       : opt.driveTime;
-    const mapUrl = `https://map.naver.com/p/search/${encodeURIComponent(opt.mapQuery)}`;
+
+    const mapChipsHtml = (opt.places || []).map((p) => {
+      const naverUrl = `https://map.naver.com/p/search/${encodeURIComponent(p.query)}`;
+      const kakaoUrl = `https://map.kakao.com/?q=${encodeURIComponent(p.query)}`;
+      return `
+        <div class="place-map-chip">
+          <span class="place-map-chip-name">${p.label}</span>
+          <a class="map-btn map-btn-naver" href="${naverUrl}" target="_blank" rel="noopener noreferrer">네이버맵</a>
+          <a class="map-btn map-btn-kakao" href="${kakaoUrl}" target="_blank" rel="noopener noreferrer">카카오맵</a>
+        </div>
+      `;
+    }).join("");
 
     return `
       <div class="slot-media">
@@ -117,6 +128,19 @@
             </div>
           </div>
           <p class="place-desc" style="margin-top:10px;">${opt.description}</p>
+        </div>
+
+        <div class="review-box">
+          <div class="review-head">
+            <span class="pm-item-label" style="margin-bottom:0;">RATING &amp; KEY REVIEWS</span>
+            <span class="review-rating">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M8 1.3l2.06 4.18 4.61.67-3.34 3.25.79 4.6L8 11.83 3.88 14l.79-4.6L1.33 6.15l4.61-.67L8 1.3z"/>
+              </svg>
+              <span>${opt.rating || "지도에서 확인"}</span>
+            </span>
+          </div>
+          <p class="review-text">${opt.reviewSummary || ""}</p>
         </div>
 
         <div class="place-meta-grid">
@@ -136,13 +160,10 @@
 
         <div class="place-footer">
           <div class="place-tip"><strong>TIP</strong> ${opt.tip}</div>
-          <a class="btn-ghost" href="${mapUrl}" target="_blank" rel="noopener noreferrer">
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M8 14s4.5-4.1 4.5-7.8a4.5 4.5 0 10-9 0C3.5 9.9 8 14 8 14z" stroke="currentColor" stroke-width="1.4"/>
-              <circle cx="8" cy="6.2" r="1.5" stroke="currentColor" stroke-width="1.4"/>
-            </svg>
-            <span>네이버 지도</span>
-          </a>
+        </div>
+
+        <div class="map-links-group">
+          ${mapChipsHtml}
         </div>
       </div>
     `;
